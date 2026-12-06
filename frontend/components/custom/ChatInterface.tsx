@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {
   Plus,
   ArrowUp,
@@ -44,10 +45,14 @@ import {
 
 import {
   analyzeResponse,
+  generateChatResponse,
+  verifyGeneralFacts,
   type VerificationResponse,
   type UrlHealthBatchResponse,
+  type GeneralFactVerificationResponse,
 } from "@/lib/api";
 
+import FactsResult from "./FactsResult";
 import VerificationResult, { UrlHealthResult } from "./VerificationResult";
 
 interface ChatInterfaceProps {
@@ -61,10 +66,21 @@ interface ChatMessage {
   verification?: VerificationResponse;
   urlHealth?: UrlHealthBatchResponse | null;
   error?: string;
+  assistantResponse?: string;
+  behavioralConsistency?: {
+    status?: string;
+    consistency_score?: number;
+    classification?: string;
+    reasoning?: string;
+    agreements?: string[];
+    contradictions?: string[];
+    differences?: string[];
+    [key: string]: unknown;
+  };
+  factualVerification?: GeneralFactVerificationResponse;
 }
 
 const URL_REGEX = /https?:\/\/[^\s<>"')\]]+|www\.[^\s<>"')\]]+/gi;
-
 
 function isUrlOnly(text: string) {
   const leftover = text.replace(URL_REGEX, "").replace(/[\s,;|\-–•*]+/g, "");
@@ -147,6 +163,9 @@ const ChatInterface = ({
                 content: message,
                 verification: undefined,
                 urlHealth: undefined,
+                factualVerification: undefined,
+                behavioralConsistency: undefined,
+                assistantResponse: undefined,
                 error: undefined,
               }
             : item,
@@ -177,43 +196,69 @@ const ChatInterface = ({
     setIsSending(true);
 
     try {
-      const analysis = await analyzeResponse(message, 5);
+      // Preserve direct URL checking
+      if (isUrlOnly(message)) {
+        const analysis = await analyzeResponse(message, 5);
 
-      setMessages((current) =>
-        current.map((item) =>
-          item.id === messageId
-            ? {
-                ...item,
-                verification: analysis.verification,
-                urlHealth: analysis.urlHealth,
-              }
-            : item,
-        ),
-      );
+        setMessages((current) =>
+          current.map((item) =>
+            item.id === messageId
+              ? {
+                  ...item,
+                  verification: analysis.verification,
+                  urlHealth: analysis.urlHealth,
+                }
+              : item,
+          ),
+        );
+      } else {
+        // 1. Generate HALORA's answer and run behavioral consistency
+        const generated = await generateChatResponse(message);
 
-      await onSend?.(message);
+        // 2. Verify HALORA's generated response through both pipelines
+        const [analysisResult, factualResult] = await Promise.allSettled([
+          analyzeResponse(generated.response, 5),
+          verifyGeneralFacts(generated.response),
+        ]);
+
+        // 3. Keep successful results even if another pipeline fails
+        const analysis =
+          analysisResult.status === "fulfilled" ? analysisResult.value : null;
+
+        const factualVerification =
+          factualResult.status === "fulfilled"
+            ? factualResult.value
+            : undefined;
+
+        // 4. Store all results
+        setMessages((current) =>
+          current.map((item) =>
+            item.id === messageId
+              ? {
+                  ...item,
+                  assistantResponse: generated.response,
+                  behavioralConsistency: generated.behavioral_consistency,
+                  verification: analysis?.verification,
+                  urlHealth: analysis?.urlHealth,
+                  factualVerification,
+                }
+              : item,
+          ),
+        );
+      }
     } catch (error) {
       const errorMessage =
         error instanceof Error
           ? error.message
-          : "Unable to verify the response.";
+          : "Unable to process your request.";
 
       setMessages((current) =>
         current.map((item) =>
-          item.id === messageId
-            ? {
-                ...item,
-                error: errorMessage,
-              }
-            : item,
+          item.id === messageId ? { ...item, error: errorMessage } : item,
         ),
       );
     } finally {
       setIsSending(false);
-
-      requestAnimationFrame(() => {
-        textareaRef.current?.focus();
-      });
     }
   };
 
@@ -282,7 +327,12 @@ const ChatInterface = ({
                       message.urlHealth.results.length > 0;
 
                     const hasAiResponse =
-                      !!message.error || showVerification || showUrlHealth;
+                      !!message.assistantResponse ||
+                      !!message.error ||
+                      showVerification ||
+                      showUrlHealth ||
+                      !!message.behavioralConsistency ||
+                      !!message.factualVerification;
 
                     return (
                       <MessageScrollerItem key={message.id} scrollAnchor>
@@ -341,6 +391,79 @@ const ChatInterface = ({
                                     {message.error}
                                   </div>
                                 )}
+                                {message.assistantResponse && (
+                                  <Bubble
+                                    align="start"
+                                    variant="secondary"
+                                    className="max-w-full"
+                                  >
+                                    <BubbleContent className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm leading-7 text-zinc-100">
+                                      <div
+                                        className="prose prose-invert max-w-none break-words
+                                        prose-headings:font-semibold
+                                        prose-p:my-3
+                                        prose-strong:text-white
+                                        prose-a:text-blue-400
+                                        prose-a:underline
+                                        prose-li:my-1"
+                                      >
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm]}
+                                        >
+                                          {message.assistantResponse}
+                                        </ReactMarkdown>
+                                      </div>
+                                    </BubbleContent>
+                                  </Bubble>
+                                )}
+
+                                {message.behavioralConsistency && (
+                                  <div className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                                    <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+                                      Behavioral Consistency
+                                    </h3>
+
+                                    {message.behavioralConsistency.status ===
+                                    "error" ? (
+                                      <p className="text-sm text-amber-400">
+                                        Behavioral analysis could not be
+                                        completed.
+                                      </p>
+                                    ) : (
+                                      <>
+                                        <div className="flex items-center justify-between">
+                                          <span className="text-sm text-zinc-400">
+                                            Consistency score
+                                          </span>
+                                          <span className="text-lg font-semibold text-zinc-100">
+                                            {message.behavioralConsistency
+                                              .consistency_score ?? "N/A"}
+                                            {message.behavioralConsistency
+                                              .consistency_score !== undefined
+                                              ? "%"
+                                              : ""}
+                                          </span>
+                                        </div>
+
+                                        <p className="mt-2 text-sm text-zinc-300">
+                                          Classification:{" "}
+                                          {message.behavioralConsistency
+                                            .classification ?? "Unavailable"}
+                                        </p>
+
+                                        {message.behavioralConsistency
+                                          .reasoning && (
+                                          <p className="mt-2 text-xs leading-5 text-zinc-400">
+                                            {
+                                              message.behavioralConsistency
+                                                .reasoning
+                                            }
+                                          </p>
+                                        )}
+                                      </>
+                                    )}
+                                  </div>
+                                )}
 
                                 {showVerification && message.verification && (
                                   <VerificationResult
@@ -350,6 +473,12 @@ const ChatInterface = ({
 
                                 {showUrlHealth && message.urlHealth && (
                                   <UrlHealthResult result={message.urlHealth} />
+                                )}
+
+                                {message.factualVerification && (
+                                  <FactsResult
+                                    result={message.factualVerification}
+                                  />
                                 )}
                               </MessageContent>
                             </Message>

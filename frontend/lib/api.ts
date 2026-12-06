@@ -271,3 +271,96 @@ export async function analyzeResponse(
         : null,
   };
 }
+
+export interface ChatGenerationResponse {
+  query: string;
+  response: string;
+  behavioral_consistency: {
+    status?: string;
+    consistency_score?: number;
+    classification?: string;
+    reasoning?: string;
+    agreements?: string[];
+    contradictions?: string[];
+    differences?: string[];
+    [key: string]: unknown;
+  };
+}
+
+export async function generateChatResponse(
+  query: string,
+): Promise<ChatGenerationResponse> {
+  const res = await fetch(`${API_BASE}/api/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query }),
+  });
+
+  if (!res.ok) {
+    throw new Error("HALORA could not generate a response.");
+  }
+
+  return res.json();
+}
+
+export interface FactualSource {
+  title?: string;
+  url?: string;
+}
+
+export interface FactualEvidence {
+  status?: string;
+  claim?: string;
+  evidence_text?: string;
+  sources?: FactualSource[];
+  source_count?: number;
+  message?: string;
+}
+
+export interface FactualClaimVerification {
+  status?: string;
+  claim?: string;
+  classification?: string;
+  confidence?: number;
+  reasoning?: string;
+  supporting_evidence?: string[];
+  contradicting_evidence?: string[];
+  sources?: FactualSource[];
+}
+
+export interface FactualClaimResult {
+  id?: number;
+  claim: string;
+  category?: string;
+  evidence?: FactualEvidence;
+  verification?: FactualClaimVerification;
+}
+
+export interface GeneralFactVerificationResponse {
+  status?: string;
+  total_claims?: number;
+  summary?: {
+    supported?: number;
+    partially_supported?: number;
+    contradicted?: number;
+    unsupported?: number;
+    insufficient_evidence?: number;
+    error?: number;
+  };
+  results?: FactualClaimResult[];
+  method?: string;
+  limitations?: string[];
+}
+
+export function verifyGeneralFacts(
+  response: string,
+  signal?: AbortSignal,
+): Promise<GeneralFactVerificationResponse> {
+  return request<GeneralFactVerificationResponse>("/api/verify-facts", {
+    method: "POST",
+    body: { response },
+    signal,
+  });
+}
