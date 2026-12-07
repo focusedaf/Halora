@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import health, url_health, verification,chat,factcheck
+from app.api.routes import health, url_health, verification,chat,factcheck,evaluation
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -25,6 +25,7 @@ app.include_router(chat.router)
 app.include_router(verification.router)
 app.include_router(url_health.router)
 app.include_router(factcheck.router)
+app.include_router(evaluation.router)
 
 if __name__ == "__main__":
     import uvicorn

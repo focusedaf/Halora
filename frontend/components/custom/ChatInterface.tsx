@@ -54,7 +54,9 @@ import {
 
 import FactsResult from "./FactsResult";
 import VerificationResult, { UrlHealthResult } from "./VerificationResult";
-
+import EvaluationPanel from "./EvaluationPanel";
+import BehavioralConsistencyResult from "./BehavioralConsistencyResult";
+import VerificationOverview from "./VerificationOverview";
 interface ChatInterfaceProps {
   placeholder?: string;
   onSend?: (message: string) => void | Promise<void>;
@@ -103,7 +105,7 @@ const ChatInterface = ({
   const [editingId, setEditingId] = React.useState<number | null>(null);
   const [copiedId, setCopiedId] = React.useState<number | null>(null);
   const [isSending, setIsSending] = React.useState(false);
-
+  const [showEvaluationPanel, setShowEvaluationPanel] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -184,7 +186,7 @@ const ChatInterface = ({
     }
 
     const messageId = Date.now();
-
+    setShowEvaluationPanel(/[\u0900-\u097F]/.test(message));
     const newMessage: ChatMessage = {
       id: messageId,
       content: message,
@@ -214,7 +216,11 @@ const ChatInterface = ({
       } else {
         // 1. Generate HALORA's answer and run behavioral consistency
         const generated = await generateChatResponse(message);
-
+        console.log("FULL CHAT RESPONSE:", generated);
+        console.log(
+          "BEHAVIORAL CONSISTENCY:",
+          generated.behavioral_consistency,
+        );
         // 2. Verify HALORA's generated response through both pipelines
         const [analysisResult, factualResult] = await Promise.allSettled([
           analyzeResponse(generated.response, 5),
@@ -417,52 +423,71 @@ const ChatInterface = ({
                                   </Bubble>
                                 )}
 
+                                {(message.behavioralConsistency ||
+                                  message.factualVerification ||
+                                  message.verification ||
+                                  message.urlHealth) && (
+                                  <VerificationOverview
+                                    behavioralConsistency={
+                                      message.behavioralConsistency
+                                    }
+                                    factualVerification={
+                                      message.factualVerification
+                                    }
+                                    verification={message.verification}
+                                    urlHealth={message.urlHealth}
+                                  />
+                                )}
+
                                 {message.behavioralConsistency && (
-                                  <div className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-                                    <h3 className="mb-3 text-sm font-semibold text-zinc-100">
-                                      Behavioral Consistency
-                                    </h3>
+                                  <BehavioralConsistencyResult
+                                    result={message.behavioralConsistency}
+                                  />
+                                  // <div className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                                  //   <h3 className="mb-3 text-sm font-semibold text-zinc-100">
+                                  //     Behavioral Consistency
+                                  //   </h3>
 
-                                    {message.behavioralConsistency.status ===
-                                    "error" ? (
-                                      <p className="text-sm text-amber-400">
-                                        Behavioral analysis could not be
-                                        completed.
-                                      </p>
-                                    ) : (
-                                      <>
-                                        <div className="flex items-center justify-between">
-                                          <span className="text-sm text-zinc-400">
-                                            Consistency score
-                                          </span>
-                                          <span className="text-lg font-semibold text-zinc-100">
-                                            {message.behavioralConsistency
-                                              .consistency_score ?? "N/A"}
-                                            {message.behavioralConsistency
-                                              .consistency_score !== undefined
-                                              ? "%"
-                                              : ""}
-                                          </span>
-                                        </div>
+                                  //   {message.behavioralConsistency.status ===
+                                  //   "error" ? (
+                                  //     <p className="text-sm text-amber-400">
+                                  //       Behavioral analysis could not be
+                                  //       completed.
+                                  //     </p>
+                                  //   ) : (
+                                  //     <>
+                                  //       <div className="flex items-center justify-between">
+                                  //         <span className="text-sm text-zinc-400">
+                                  //           Consistency score
+                                  //         </span>
+                                  //         <span className="text-lg font-semibold text-zinc-100">
+                                  //           {message.behavioralConsistency
+                                  //             .consistency_score ?? "N/A"}
+                                  //           {message.behavioralConsistency
+                                  //             .consistency_score !== undefined
+                                  //             ? "%"
+                                  //             : ""}
+                                  //         </span>
+                                  //       </div>
 
-                                        <p className="mt-2 text-sm text-zinc-300">
-                                          Classification:{" "}
-                                          {message.behavioralConsistency
-                                            .classification ?? "Unavailable"}
-                                        </p>
+                                  //       <p className="mt-2 text-sm text-zinc-300">
+                                  //         Classification:{" "}
+                                  //         {message.behavioralConsistency
+                                  //           .classification ?? "Unavailable"}
+                                  //       </p>
 
-                                        {message.behavioralConsistency
-                                          .reasoning && (
-                                          <p className="mt-2 text-xs leading-5 text-zinc-400">
-                                            {
-                                              message.behavioralConsistency
-                                                .reasoning
-                                            }
-                                          </p>
-                                        )}
-                                      </>
-                                    )}
-                                  </div>
+                                  //       {message.behavioralConsistency
+                                  //         .reasoning && (
+                                  //         <p className="mt-2 text-xs leading-5 text-zinc-400">
+                                  //           {
+                                  //             message.behavioralConsistency
+                                  //               .reasoning
+                                  //           }
+                                  //         </p>
+                                  //       )}
+                                  //     </>
+                                  //   )}
+                                  // </div>
                                 )}
 
                                 {showVerification && message.verification && (
@@ -523,6 +548,23 @@ const ChatInterface = ({
           </MessageScroller>
         </MessageScrollerProvider>
       </div>
+
+      {showEvaluationPanel && (
+        <div className="relative z-20 w-full max-w-3xl px-4 mb-4">
+          <details className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-zinc-300 transition-colors hover:text-white">
+              Evaluation & Benchmarks
+              <span className="ml-2 text-xs text-zinc-500">
+                MIRACL · Hindi retrieval
+              </span>
+            </summary>
+
+            <div className="border-t border-zinc-800 p-3">
+              <EvaluationPanel />
+            </div>
+          </details>
+        </div>
+      )}
 
       <div className="relative z-30 w-full max-w-3xl">
         <input

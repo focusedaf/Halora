@@ -146,6 +146,22 @@ def verify_general_facts(
             ],
         }
 
-    except Exception:
+    except Exception as exc:
         logger.exception("General factual verification failed")
-        raise
+
+        return {
+            "status": "error",
+            "total_claims": 0,
+            "summary": {
+                key: 0 for key in CLASSIFICATIONS
+            },
+            "results": [],
+            "error": (
+                "Factual verification is temporarily unavailable. "
+                "Please try again later."
+            ),
+            "limitations": [
+                "Claim extraction or verification could not be completed.",
+                "No factual verdicts were produced for this request.",
+            ],
+        }

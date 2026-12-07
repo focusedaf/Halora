@@ -364,3 +364,67 @@ export function verifyGeneralFacts(
     signal,
   });
 }
+
+
+export type EvaluationDataset = "miracl" | "halueval" | "all";
+
+export type EvaluationJobStatus =
+  | "idle"
+  | "queued"
+  | "running"
+  | "completed"
+  | "failed";
+
+export interface EvaluationRunResponse {
+  status: string;
+  task_id: string;
+  dataset: EvaluationDataset;
+  message: string;
+}
+
+export interface EvaluationStatusResponse {
+  task_id: string | null;
+  status: EvaluationJobStatus;
+  dataset: EvaluationDataset | null;
+  started_at: string | null;
+  finished_at: string | null;
+  error: string | null;
+}
+
+export interface EvaluationResultsResponse {
+  status: string;
+  results: Record<string, unknown>;
+}
+
+export function startEvaluation(
+  dataset: EvaluationDataset,
+  options: {
+    limit?: number;
+    seed?: number;
+  } = {},
+): Promise<EvaluationRunResponse> {
+  return request<EvaluationRunResponse>("/api/evaluation/run", {
+    method: "POST",
+    body: {
+      dataset,
+      limit: options.limit ?? 20,
+      seed: options.seed ?? 42,
+    },
+  });
+}
+
+export function getEvaluationStatus(
+  signal?: AbortSignal,
+): Promise<EvaluationStatusResponse> {
+  return request<EvaluationStatusResponse>("/api/evaluation/status", {
+    signal,
+  });
+}
+
+export function getEvaluationResults(
+  signal?: AbortSignal,
+): Promise<EvaluationResultsResponse> {
+  return request<EvaluationResultsResponse>("/api/evaluation/results", {
+    signal,
+  });
+}

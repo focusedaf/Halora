@@ -74,7 +74,18 @@ def chat(request: ChatRequest):
             logger.exception("Behavioral consistency analysis failed")
             behavioral_result = {
                 "status": "error",
-                "reason": "Behavioral consistency analysis could not be completed.",
+                "consistency_score": None,
+                "classification": "unavailable",
+                "reasoning": (
+                    "Behavioral consistency analysis could not be completed "
+                    "because the language model service was temporarily unavailable."
+                ),
+                "agreements": [],
+                "contradictions": [],
+                "differences": [],
+                "limitations": [
+                    "Behavioral consistency analysis was unavailable for this request."
+                ],
             }
 
         return {
