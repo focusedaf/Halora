@@ -243,6 +243,7 @@ def verify_factual_claims_batch(
             }
             continue
 
+
         eligible.append({
             "id": claim_id,
             "claim": claim,
