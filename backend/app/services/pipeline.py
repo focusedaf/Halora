@@ -1,3 +1,92 @@
+import re
+
+
+ACADEMIC_DOMAINS = (
+    "doi.org",
+    "arxiv.org",
+    "pubmed.ncbi.nlm.nih.gov",
+    "ieeexplore.ieee.org",
+    "dl.acm.org",
+    "link.springer.com",
+    "sciencedirect.com",
+    "onlinelibrary.wiley.com",
+    "journals.plos.org",
+    "aclanthology.org",
+    "nature.com",
+    "journals.sagepub.com",
+    "academic.oup.com",
+    "jstor.org",
+    "frontiersin.org",
+    "biorxiv.org",
+    "medrxiv.org",
+)
+
+ACADEMIC_VENUE_MARKERS = (
+    "journal",
+    "proceedings",
+    "conference",
+    "symposium",
+    "transactions",
+    "nature",
+    "science",
+    "neurips",
+    "nips",
+    "icml",
+    "iclr",
+    "acl",
+    "emnlp",
+    "cvpr",
+    "ieee",
+    "acm",
+    "springer",
+    "elsevier",
+    "arxiv",
+)
+
+
+def is_academic_reference(reference):
+    """
+    Determine whether a reference appears to be an
+    academic publication using local heuristics.
+
+    This does not make an API call.
+    """
+
+    if not reference:
+        return False
+
+    text = str(reference).lower()
+
+    # DOI identifier
+    if re.search(r"\b10\.\d{4,9}/\S+", text):
+        return True
+
+    # Known scholarly publication platforms
+    if any(domain in text for domain in ACADEMIC_DOMAINS):
+        return True
+
+    # Recognized academic venues and publishers
+    if any(marker in text for marker in ACADEMIC_VENUE_MARKERS):
+        return True
+
+    # Publication-style volume, issue and page information,
+    # together with a publication year.
+    has_year = bool(
+        re.search(r"\b(?:19|20)\d{2}\b", text)
+    )
+
+    has_publication_details = bool(
+        re.search(
+            r"\b(vol\.?|volume|issue|pp\.?|pages)\s*\d+",
+            text
+        )
+    )
+
+    if has_year and has_publication_details:
+        return True
+
+    return False
+
 from .citation_parser import parse_citation
 from .response_parser import parse_response
 from .source_retriever import retrieve_candidate_source
@@ -113,7 +202,7 @@ def get_final_verdict(
         evidence
     )
 
-  
+
 
     if not verification:
 
@@ -132,7 +221,7 @@ def get_final_verdict(
                 "No verification result was produced."
         }
 
-    
+
 
     score = safe_float(
         verification.get(
@@ -149,7 +238,7 @@ def get_final_verdict(
         )
     )
 
-   
+
 
     classification = safe_string(
 
@@ -165,7 +254,7 @@ def get_final_verdict(
 
     ).lower().strip()
 
-  
+
 
     reasoning = safe_string(
 
@@ -180,7 +269,7 @@ def get_final_verdict(
         or ""
     )
 
-    
+
 
     status = safe_string(
 
@@ -192,7 +281,7 @@ def get_final_verdict(
 
     ).lower().strip()
 
-   
+
 
 
     if status in {
@@ -226,7 +315,7 @@ def get_final_verdict(
                 )
         }
 
-   
+
     if not evidence:
 
         return {
@@ -273,7 +362,7 @@ def get_final_verdict(
 
         verdict = "UNSUPPORTED"
 
-    
+
 
     elif score >= 8.5:
 
@@ -291,7 +380,7 @@ def get_final_verdict(
 
         verdict = "CONTRADICTED"
 
-   
+
     confidence = round(
         min(
             100,
@@ -589,7 +678,7 @@ def verify_citation_claim(
     top_k=DEFAULT_TOP_K
 ):
 
-    
+
 
     if not claim or not safe_string(
         claim
@@ -625,7 +714,7 @@ def verify_citation_claim(
             }
         }
 
-    
+
 
     if not citation or not safe_string(
         citation
@@ -843,7 +932,7 @@ def verify_citation_claim(
             }
         }
 
-   
+
 
     candidate = safe_dict(
 
@@ -953,7 +1042,7 @@ def verify_citation_claim(
         source
     )
 
-    
+
 
     if (
         not source_dict
@@ -1077,7 +1166,7 @@ def verify_citation_claim(
         evidence_result
     )
 
-   
+
 
     if (
         not evidence_result_dict
@@ -1136,7 +1225,7 @@ def verify_citation_claim(
             }
         }
 
- 
+
 
     evidence = normalize_evidence(
 
@@ -1196,7 +1285,7 @@ def verify_citation_claim(
             }
         }
 
-  
+
 
     source_title = (
 
@@ -1252,7 +1341,7 @@ def verify_citation_claim(
         verification
     )
 
-   
+
 
     final_verdict = get_final_verdict(
 
@@ -1261,7 +1350,7 @@ def verify_citation_claim(
         evidence=evidence
     )
 
-    
+
 
     return {
 
@@ -1337,7 +1426,7 @@ def verify_response(
                 []
         }
 
-  
+
 
     try:
 
@@ -1374,13 +1463,13 @@ def verify_response(
                 str(e)
         }
 
-   
+
 
     parsed = safe_dict(
         parsed
     )
 
-   
+
 
     citations = safe_list(
 
@@ -1407,7 +1496,7 @@ def verify_response(
         )
     )
 
-  
+
 
     normalized_references = {}
 
@@ -1424,7 +1513,7 @@ def verify_response(
             normalized_key
         ] = value
 
-  
+
 
     results = []
 
@@ -1435,7 +1524,7 @@ def verify_response(
             item
         )
 
-       
+
 
         raw_citation = safe_string(
 
@@ -1444,14 +1533,14 @@ def verify_response(
             )
         ).strip()
 
-      
+
 
         citation_number = normalize_citation_number(
 
             raw_citation
         )
 
-      
+
         claim = safe_string(
 
             item.get(
@@ -1459,7 +1548,7 @@ def verify_response(
             )
         ).strip()
 
-       
+
 
         context = safe_string(
 
@@ -1481,7 +1570,7 @@ def verify_response(
             citation_number
         )
 
-      
+
 
         if reference is not None:
 
@@ -1489,7 +1578,7 @@ def verify_response(
                 reference
             ).strip()
 
-     
+
         if not reference:
 
             results.append({
@@ -1541,6 +1630,31 @@ def verify_response(
             continue
 
 
+        # try:
+
+        #     metadata = parse_citation(
+        #         reference
+        #     )
+
+        # except Exception:
+
+        #     metadata = None
+
+
+
+        # try:
+
+        #     verification_result = (
+        #         verify_citation_claim(
+
+        #             citation=reference,
+
+        #             claim=claim,
+
+        #             top_k=top_k
+        #         )
+        #     )
+
         try:
 
             metadata = parse_citation(
@@ -1551,17 +1665,55 @@ def verify_response(
 
             metadata = None
 
-        
+
+        # Only academic references should enter
+        # the scholarly paper verification pipeline.
+
+        if not is_academic_reference(reference):
+
+            results.append({
+
+                "citation": f"[{citation_number}]",
+
+                "reference_number": citation_number,
+
+                "claim": claim,
+
+                "context": context,
+
+                "reference_found": True,
+
+                "reference": reference,
+
+                "metadata": metadata,
+
+                "verification": None,
+
+                "final_verdict": {
+
+                    "verdict": "NON-ACADEMIC SOURCE",
+
+                    "confidence": 0,
+
+                    "score": 0,
+
+                    "reason": (
+                        "This reference does not appear to be "
+                        "an academic publication. Scholarly "
+                        "paper verification was skipped."
+                    )
+                }
+            })
+
+            continue
+
 
         try:
 
             verification_result = (
                 verify_citation_claim(
-
                     citation=reference,
-
                     claim=claim,
-
                     top_k=top_k
                 )
             )
@@ -1606,7 +1758,7 @@ def verify_response(
             verification_result
         )
 
-      
+
 
         verification_data = safe_dict(
 
@@ -1622,7 +1774,7 @@ def verify_response(
             )
         )
 
-       
+
 
         results.append({
 
@@ -1654,8 +1806,10 @@ def verify_response(
                 final_verdict
         })
 
-  
+
     summary = {
+
+        "non_academic_source": 0,
 
         "verified":
             0,
@@ -1683,9 +1837,10 @@ def verify_response(
 
         "reference_not_found":
             0
+
     }
 
-   
+
 
     for result in results:
 
@@ -1729,7 +1884,7 @@ def verify_response(
                 "verified"
             ] += 1
 
-      
+
 
         elif verdict == "PARTIALLY SUPPORTED":
 
@@ -1737,7 +1892,7 @@ def verify_response(
                 "partially_supported"
             ] += 1
 
-      
+
 
         elif verdict == "UNSUPPORTED":
 
@@ -1745,7 +1900,7 @@ def verify_response(
                 "unsupported"
             ] += 1
 
-        
+
 
         elif verdict == "CONTRADICTED":
 
@@ -1753,9 +1908,9 @@ def verify_response(
                 "contradicted"
             ] += 1
 
-      
-        
-      
+
+
+
 
         elif verdict == "PAPER NOT FOUND":
 
@@ -1763,9 +1918,9 @@ def verify_response(
                 "source_not_found"
             ] += 1
 
-      
-      
-      
+
+
+
 
         elif verdict == "SOURCE UNAVAILABLE":
 
@@ -1773,9 +1928,9 @@ def verify_response(
                 "source_not_found"
             ] += 1
 
-      
-        
-      
+
+
+
 
         elif verdict == "REFERENCE NOT FOUND":
 
@@ -1783,9 +1938,11 @@ def verify_response(
                 "reference_not_found"
             ] += 1
 
-      
-     
-      
+
+        elif verdict == "NON-ACADEMIC SOURCE":
+
+            summary["non_academic_source"] += 1
+
 
         elif verdict == "ERROR":
 
@@ -1793,9 +1950,9 @@ def verify_response(
                 "verification_error"
             ] += 1
 
-      
-       
-      
+
+
+
 
         elif status == "no_evidence":
 
@@ -1803,9 +1960,9 @@ def verify_response(
                 "no_evidence"
             ] += 1
 
-      
-      
-      
+
+
+
 
         elif status in {
 
@@ -1826,7 +1983,7 @@ def verify_response(
                 "verification_error"
             ] += 1
 
- 
+
 
     return {
 
