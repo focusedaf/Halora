@@ -54,7 +54,7 @@ import {
 
 import FactsResult from "./FactsResult";
 import VerificationResult, { UrlHealthResult } from "./VerificationResult";
-import EvaluationPanel from "./EvaluationPanel";
+// import EvaluationPanel from "./EvaluationPanel";
 import BehavioralConsistencyResult from "./BehavioralConsistencyResult";
 import VerificationOverview from "./VerificationOverview";
 interface ChatInterfaceProps {
@@ -105,7 +105,7 @@ const ChatInterface = ({
   const [editingId, setEditingId] = React.useState<number | null>(null);
   const [copiedId, setCopiedId] = React.useState<number | null>(null);
   const [isSending, setIsSending] = React.useState(false);
-  const [showEvaluationPanel, setShowEvaluationPanel] = React.useState(false);
+  // const [showEvaluationPanel, setShowEvaluationPanel] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -186,7 +186,7 @@ const ChatInterface = ({
     }
 
     const messageId = Date.now();
-    setShowEvaluationPanel(/[\u0900-\u097F]/.test(message));
+    // setShowEvaluationPanel(/[\u0900-\u097F]/.test(message));
     const newMessage: ChatMessage = {
       id: messageId,
       content: message,
@@ -549,7 +549,7 @@ const ChatInterface = ({
         </MessageScrollerProvider>
       </div>
 
-      {showEvaluationPanel && (
+      {/* {showEvaluationPanel && (
         <div className="relative z-20 w-full max-w-3xl px-4 mb-4">
           <details className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-zinc-300 transition-colors hover:text-white">
@@ -564,7 +564,7 @@ const ChatInterface = ({
             </div>
           </details>
         </div>
-      )}
+      )} */}
 
       <div className="relative z-30 w-full max-w-3xl">
         <input
