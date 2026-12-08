@@ -5,23 +5,19 @@ from collections.abc import Sequence
 from math import log2
 from typing import Any
 
-import sacrebleu
-
-from sklearn.metrics import (
-    accuracy_score,
-    classification_report,
-    confusion_matrix,
-    precision_recall_fscore_support,
-)
-
-
 def classification_metrics(
     y_true: Sequence[Any],
     y_pred: Sequence[Any],
     labels: Sequence[Any] | None = None,
 ) -> dict:
     """Calculate accuracy, macro metrics and a confusion matrix."""
-
+    
+    from sklearn.metrics import (
+        accuracy_score,
+        classification_report,
+        confusion_matrix,
+        precision_recall_fscore_support,
+    )
     if len(y_true) != len(y_pred):
         raise ValueError("y_true and y_pred must have the same length.")
 
@@ -169,6 +165,8 @@ def translation_metrics(
 ) -> dict:
     """Calculate corpus-level BLEU and chrF++ scores."""
 
+    import sacrebleu
+    
     if len(predictions) != len(references):
         raise ValueError(
             "predictions and references must have the same length."

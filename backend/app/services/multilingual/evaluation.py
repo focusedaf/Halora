@@ -8,9 +8,6 @@ import random
 from pathlib import Path
 from typing import Any
 
-from datasets import load_from_disk
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
 from app.services.multilingual.metrics import (
     classification_metrics,
@@ -75,6 +72,8 @@ def save_evaluation_report(
 
 def load_halueval():
     """Load the locally downloaded HaluEval General dataset."""
+
+    from datasets import load_from_disk
 
     if not HALUEVAL_DIR.exists():
         raise FileNotFoundError(
@@ -282,6 +281,8 @@ def evaluate_halueval(
 def load_miracl():
     """Load the locally downloaded MIRACL Hindi dev dataset."""
 
+    from datasets import load_from_disk
+
     if not MIRACL_DIR.exists():
         raise FileNotFoundError(
             f"MIRACL dataset not found: {MIRACL_DIR}"
@@ -325,7 +326,9 @@ def evaluate_miracl() -> dict[str, Any]:
     This evaluates ranking among supplied positive and negative
     passages, not retrieval over the complete MIRACL corpus.
     """
-
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+    
     dataset = load_miracl()
 
     queries = []

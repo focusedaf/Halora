@@ -1,6 +1,6 @@
 
 from __future__ import annotations
-
+import importlib.util
 import json
 import logging
 import threading
@@ -97,12 +97,30 @@ def _run_evaluation_job(
 
 
 @router.post("/run", status_code=202)
+def _check_evaluation_dependencies():
+    required = ["datasets", "sklearn"]
+
+    missing = [
+        package
+        for package in required
+        if importlib.util.find_spec(package) is None
+    ]
+
+    if missing:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Evaluation dependencies are not installed "
+                "in this environment. Run evaluations locally "
+                "with requirements-evaluation.txt."
+            ),
+        )
 def start_evaluation(
     request: EvaluationRunRequest,
     background_tasks: BackgroundTasks,
 ):
     """Start an evaluation without keeping the HTTP request open."""
-
+    _check_evaluation_dependencies()
     with _job_lock:
         if _job_state["status"] == "running":
             raise HTTPException(

@@ -1,8 +1,6 @@
 
 from pathlib import Path
 
-from datasets import load_dataset
-
 
 # Store datasets inside backend/evaluation_data/
 BACKEND_DIR = Path(__file__).resolve().parents[3]
@@ -11,6 +9,12 @@ CACHE_DIR = DATA_DIR / "hf_cache"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _load_dataset(*args, **kwargs):
+    from datasets import load_dataset
+
+    return load_dataset(*args, **kwargs)
 
 
 def save_dataset(dataset, name):
@@ -23,7 +27,7 @@ def download_xnli():
     print("\nDownloading XNLI Hindi...")
 
     for split in ("validation", "test"):
-        dataset = load_dataset(
+        dataset = _load_dataset(
             "facebook/xnli",
             "hi",
             split=split,
@@ -38,7 +42,7 @@ def download_xnli():
 def download_flores():
     print("\nDownloading FLORES English-Hindi...")
 
-    dataset = load_dataset(
+    dataset = _load_dataset(
         "facebook/flores",
         "eng_Latn-hin_Deva",
         split="dev",
@@ -50,11 +54,10 @@ def download_flores():
     print(dataset[0])
 
 
-
 def download_miracl():
     print("\nDownloading MIRACL Hindi development data...")
 
-    dataset = load_dataset(
+    dataset = _load_dataset(
         "miracl/miracl",
         "hi",
         split="dev",
@@ -67,11 +70,10 @@ def download_miracl():
     print(dataset[0])
 
 
-
 def download_halueval():
     print("\nDownloading HaluEval general...")
 
-    dataset = load_dataset(
+    dataset = _load_dataset(
         "pminervini/HaluEval",
         "general",
         split="data",

@@ -11,12 +11,6 @@ lxml_html_clean
 trafilatura
 pypdf
 rapidfuzz
-numpy
 google-genai
 openai
 langdetect
-datasets 
-huggingface_hub 
-pandas 
-scikit-learn 
-sacrebleu
